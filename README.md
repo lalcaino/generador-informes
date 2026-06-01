@@ -1,12 +1,15 @@
-# ReportManager — Sistema de Gestión de Reportes
+# FIELDNOTE — Gestión de Reportes
 
-Aplicación full-stack para generar, gestionar y visualizar informes de proyectos con autenticación JWT, panel de administración y generación de PDF. Soporta informes **tradicionales** (formulario fijo de 20 campos) e informes **dinámicos** basados en plantillas creadas por el admin (campos configurables: texto, número, fecha, email, select, image).
+Aplicación full-stack para generar, gestionar y descargar informes de proyectos con autenticación JWT, panel de administración y generación de PDF profesional con estética **FIELDNOTE**.
+
+Soporta informes **tradicionales** (formulario fijo de 20 campos) e informes **dinámicos** basados en plantillas configurables por el admin (campos: texto, número, fecha, email, select, image, repeat_group).
 
 - **Backend**: Django 4 + Django REST Framework + SimpleJWT
 - **Frontend**: React 18 + Vite + Tailwind CSS 3
 - **Base de datos**: SQLite3 (dev) / PostgreSQL (producción)
-- **Diseño**: Obsidian Flux (Stitch design system), modo oscuro, glass-morphism
-- **PDF**: ReportLab (profesional, con encabezados, imágenes, páginas numeradas)
+- **Diseño**: FIELDNOTE — papel reciclado #FAFAF8, teal #1A6B5A, tipografía Sora + JetBrains Mono + Fraunces
+- **PDF**: ReportLab con paleta FIELDNOTE, logo Fieldnote, barras de progreso, imágenes, páginas numeradas
+- **Seguridad**: CSP, rate limiting, JWT hardening, validación de inputs, cabeceras HTTP estrictas
 
 ---
 
@@ -20,31 +23,16 @@ Aplicación full-stack para generar, gestionar y visualizar informes de proyecto
    - [Seed de Plantillas de Ejemplo](#seed-de-plantillas-de-ejemplo)
 4. [Autenticación](#autenticación)
 5. [API Endpoints](#api-endpoints)
-   - [Reportes Tradicionales](#reportes-api-apireports)
-   - [Admin Reportes Tradicionales](#admin-reportes-apiadminreports)
-   - [Plantillas](#plantillas-apitemplates)
-   - [Admin Plantillas](#admin-plantillas-apiadmintemplates)
-   - [Reportes Dinámicos](#reportes-dinámicos-apidynamic-reports)
-   - [Admin Reportes Dinámicos](#admin-reportes-dinámicos-apiadmindynamic-reports)
 6. [Modelos de Datos](#modelos-de-datos)
-   - [Report](#model-report)
-   - [ReportTemplate](#model-reporttemplate)
-   - [DynamicReport](#model-dynamicreport)
 7. [Sistema de Plantillas](#sistema-de-plantillas)
 8. [Componentes Frontend](#componentes-frontend)
-   - [App.jsx](#appjsx--router-principal)
-   - [Login.jsx](#loginjsx)
-   - [Dashboard.jsx](#dashboardjsx)
-   - [ReportForm.jsx](#reportformjsx)
-   - [ReportDetail.jsx](#reportdetailjsx)
-   - [AdminPanel.jsx](#adminpaneljsx)
 9. [Generación de PDF](#generación-de-pdf)
-   - [PDF Tradicional](#pdf-tradicional)
-   - [PDF Dinámico](#pdf-dinámico-con-imágenes)
-10. [Diseño y Tema](#diseño-y-tema)
-11. [Script Independiente (Prototipo)](#script-independiente-mainpy)
-12. [Solución de Problemas](#solución-de-problemas)
-13. [Comandos Rápidos](#comandos-rápidos)
+10. [Diseño y Tema FIELDNOTE](#diseño-y-tema-fieldnote)
+11. [Seguridad](#seguridad)
+12. [Script Independiente](#script-independiente-mainpy)
+13. [Acceso desde la Red Local](#acceso-desde-la-red-local)
+14. [Solución de Problemas](#solución-de-problemas)
+15. [Comandos Rápidos](#comandos-rápidos)
 
 ---
 
@@ -57,44 +45,48 @@ documentadortea/
 │
 └── report-system/                   # Aplicación principal
     ├── README.md
+    ├── SECURITY.md                  # Documentación completa de mitigaciones de seguridad
     │
     ├── backend/                     # Django REST Framework
-    │   ├── .env                     # Variables de entorno
+    │   ├── .env                     # Variables de entorno (DEBUG=False en prod)
     │   ├── manage.py                # Entrypoint de Django
-    │   ├── requirements.txt         # Dependencias Python
+    │   ├── requirements.txt         # Dependencias Python (incluye reportlab)
     │   ├── db.sqlite3               # Base de datos SQLite (dev)
     │   ├── report_system/           # Configuración del proyecto Django
-    │   │   ├── settings.py          # Settings (DB, CORS, JWT, etc.)
+    │   │   ├── settings.py          # Settings (JWT, rate limiting, CORS, seguridad)
     │   │   ├── urls.py              # URLs raíz
     │   │   └── wsgi.py              # WSGI
     │   └── reports/                 # App principal
     │       ├── models.py            # Modelos: Report, ReportTemplate, DynamicReport
-    │       ├── serializers.py       # Serializers DRF (incluye DynamicReportSerializer)
+    │       ├── serializers.py       # Serializers DRF (validación explícita)
     │       ├── auth_serializers.py  # Serializer JWT personalizado (login con username o email)
-    │       ├── views.py             # ViewSets + generación PDF (tradicional y dinámico)
+    │       ├── views.py             # ViewSets + generación PDF FIELDNOTE
     │       ├── urls.py              # Rutas API (router + admin_router)
+    │       ├── middleware.py        # CSP + security headers
     │       ├── admin.py             # Config Django Admin
     │       └── management/
     │           └── commands/
     │               └── seed_templates.py  # Comando para crear plantillas de ejemplo
     │
     └── frontend/                    # React + Vite
-        ├── index.html               # HTML entry point
-        ├── vite.config.js           # Dev server + proxy /api
-        ├── tailwind.config.js       # Tema completo (colores, fuentes, espaciado)
+        ├── index.html               # HTML entry point (Fieldnote — Gestión de Reportes)
+        ├── vite.config.js           # Dev server (host 0.0.0.0 para LAN) + proxy /api
+        ├── tailwind.config.js       # Tema FIELDNOTE completo (colores, fuentes, espaciado)
         ├── postcss.config.js
         ├── package.json
         └── src/
             ├── main.jsx             # Entrypoint React
             ├── App.jsx              # Router + guards de autenticación
-            ├── api.js               # Cliente Axios (JWT interceptor + refresh automático)
-            ├── index.css            # Tailwind + estilos globales (glassmorphism, scrollbar)
+            ├── api.js               # Cliente Axios (JWT interceptor + refresh rotation)
+            ├── index.css            # Tailwind + FIELDNOTE paper texture, scrollbar
             └── components/
-                ├── Login.jsx         # Login/Registro con animación
-                ├── Dashboard.jsx     # Lista fusionada de reportes (tradicionales + dinámicos)
-                ├── ReportForm.jsx    # Formulario: selección de plantilla o tradicional 3-pasos
-                ├── ReportDetail.jsx  # Vista detalle para ambos tipos de reporte
-                └── AdminPanel.jsx    # Panel de administración (3 tabs: Reportes, Plantillas, Respuestas)
+                ├── Login.jsx         # Login/Registro con parallax blobs
+                ├── Dashboard.jsx     # Lista fusionada + sort + multi-select + batch download
+                ├── ReportForm.jsx    # Formulario multi-step, imágenes, repeat_group recursivo
+                ├── ReportDetail.jsx  # Vista detalle con status badge, progress bar, imágenes
+                └── AdminPanel.jsx    # 3 tabs: Reportes, Plantillas (CRUD), Respuestas
+
+
 ```
 
 ---
@@ -116,7 +108,7 @@ djangorestframework-simplejwt>=5.3,<6.0
 psycopg2-binary>=2.9,<3.0        # Solo para PostgreSQL
 python-decouple>=3.8
 django-cors-headers>=4.3
-reportlab>=4.0                    # Generación de PDF (no incluido en requirements.txt actual, instalar manualmente)
+reportlab>=4.0                    # Generación de PDF profesional
 ```
 
 ---
@@ -137,15 +129,6 @@ venv\Scripts\activate
 
 # Instalar dependencias
 pip install -r requirements.txt
-pip install reportlab              # Necesario para PDF
-
-# Configurar variables de entorno (opcional)
-# Editar .env o crear desde cero:
-# DEBUG=True
-# DJANGO_SECRET_KEY=your-secret-key
-# ALLOWED_HOSTS=localhost,127.0.0.1
-# DB_ENGINE=sqlite3              # o "postgresql"
-# CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
 
 # Migraciones
 python manage.py makemigrations
@@ -173,69 +156,52 @@ npm run dev
 
 El frontend queda en `http://localhost:5173`. El `vite.config.js` tiene un proxy que redirige `/api` al backend en `localhost:8000`.
 
-Para probar desde un teléfono en la misma red:
-```bash
-npx vite --port 5174 --host
-```
-Luego acceder desde el teléfono a `http://{IP_DEL_PC}:5174`.
-
 ### Seed de Plantillas de Ejemplo
-
-El proyecto incluye un comando de gestión que crea 3 plantillas predefinidas:
 
 ```bash
 cd backend
 python manage.py seed_templates
 ```
 
-Las plantillas creadas son:
-
-| Plantilla | Campos | Descripción |
-|---|---|---|---|
-| **Informe Completo de Mascota** | `cantidad_mascotas` (número) + `mascotas` (repeat_group con 8 sub-campos) | Registro de una o varias mascotas — la cantidad numérica controla cuántas instancias del grupo se renderizan |
-| **Mantenimiento de Antenas** | 9 campos (texto, select, número, date, image, textarea) | Reporte técnico de inspección y mantenimiento de antenas de telecomunicaciones |
-| **Reporte de Funciones Semanal** | 12 campos (texto, textarea, image) | Reporte semanal de actividades laborales con desglose por día, logros y objetivos |
-
-El comando busca automáticamente un usuario superuser o staff para asignarlo como `created_by`. Las plantillas se crean con `is_active=True` para que estén disponibles inmediatamente.
+Crea 3 plantillas predefinidas (Informe Completo de Mascota, Mantenimiento de Antenas, Reporte de Funciones Semanal).
 
 ---
 
 ## Autenticación
 
-El sistema usa **JWT (JSON Web Tokens)** con `djangorestframework-simplejwt`.
+El sistema usa **JWT (JSON Web Tokens)** con `djangorestframework-simplejwt` y `token_blacklist`.
 
 ### Flujo
 
-1. **Login**: `POST /api/auth/login/` — acepta username o email (serializer personalizado `CustomTokenObtainPairSerializer`).
-2. **Respuesta**: devuelve `{ access, refresh, user }` donde `user` contiene `{ id, username, email, first_name, last_name, is_staff }`.
-3. **Almacenamiento**: el frontend guarda `access_token`, `refresh_token` e `is_staff` en `localStorage`.
-4. **Peticiones autenticadas**: el interceptor de Axios agrega `Authorization: Bearer {access_token}` a cada request.
-5. **Refresh automático**: si una petición responde 401, el interceptor intenta `POST /api/auth/refresh/` con el `refresh_token`. Si falla, redirige a `/login`.
-6. **Cierre de sesión**: se eliminan los tokens de `localStorage` y se redirige a `/login`.
+1. **Login**: `POST /api/auth/login/` — acepta username o email.
+2. **Respuesta**: `{ access, refresh, user }`.
+3. **Almacenamiento**: `access_token`, `refresh_token` e `is_staff` en `localStorage`.
+4. **Interceptor**: Axios agrega `Authorization: Bearer {access_token}` a cada request.
+5. **Refresh rotation**: Si 401, intenta `POST /api/auth/refresh/`. Si el backend devuelve un nuevo refresh token (rotación), se guarda automáticamente.
+6. **Logout**: Se eliminan los tokens de `localStorage`.
 
 ### Guards de rutas
 
 En `App.jsx`:
-- Si no hay `access_token` → redirige a `/login`.
-- Si hay token y está en `/login` → redirige a `/dashboard`.
-- Las rutas `/admin/*` requieren `is_staff === 'true'`.
+- Sin token → redirige a `/login`.
+- Token presente y en `/login` → redirige a `/dashboard`.
+- Rutas `/admin/*` requieren `is_staff === 'true'`.
 
-### Endpoints de autenticación
+### Endpoints
 
 | Método | Endpoint | Auth | Descripción |
 |---|---|---|---|
 | POST | `/api/auth/login/` | Público | Login con username o email |
 | POST | `/api/auth/register/` | Público | Registro de nuevo usuario |
-| POST | `/api/auth/refresh/` | Público | Refrescar token expirado |
-| GET | `/api/auth/me/` | Bearer JWT | Obtener datos del usuario autenticado |
+| POST | `/api/auth/refresh/` | Público | Refrescar token (con rotación) |
+| GET | `/api/auth/me/` | Bearer JWT | Datos del usuario autenticado |
 
 ---
 
 ## API Endpoints
 
 ### Reportes (`/api/reports/`)
-
-Requiere `IsAuthenticated`. Cada usuario ve SOLO sus propios reportes (`filter(user=request.user)`).
+Requiere `IsAuthenticated`. Cada usuario ve SOLO sus propios reportes.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
@@ -248,57 +214,52 @@ Requiere `IsAuthenticated`. Cada usuario ve SOLO sus propios reportes (`filter(u
 | GET | `/api/reports/{id}/pdf/` | Descargar PDF tradicional |
 
 ### Admin Reportes (`/api/admin/reports/`)
-
 Requiere `IsAuthenticated` + `IsStaffUser`. Ve TODOS los reportes (solo lectura).
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| GET | `/api/admin/reports/` | Listar todos los reportes |
+| GET | `/api/admin/reports/` | Listar todos |
 | GET | `/api/admin/reports/{id}/` | Ver detalle |
-| GET | `/api/admin/reports/{id}/pdf/` | Descargar PDF tradicional |
+| GET | `/api/admin/reports/{id}/pdf/` | Descargar PDF |
 
 ### Plantillas (`/api/templates/`)
-
-Requiere `IsAuthenticated`. Lista solo las plantillas activas (visibles para usuarios normales).
+Requiere `IsAuthenticated`. Lista solo las plantillas activas.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
 | GET | `/api/templates/` | Listar plantillas activas |
 
 ### Admin Plantillas (`/api/admin/templates/`)
-
-Requiere `IsAuthenticated` + `IsStaffUser`. CRUD completo de plantillas.
+Requiere `IsAuthenticated` + `IsStaffUser`. CRUD completo.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| GET | `/api/admin/templates/` | Listar todas las plantillas |
+| GET | `/api/admin/templates/` | Listar todas |
 | POST | `/api/admin/templates/` | Crear plantilla |
 | GET | `/api/admin/templates/{id}/` | Ver detalle |
-| PUT | `/api/admin/templates/{id}/` | Actualizar plantilla |
-| DELETE | `/api/admin/templates/{id}/` | Eliminar plantilla |
+| PUT | `/api/admin/templates/{id}/` | Actualizar |
+| DELETE | `/api/admin/templates/{id}/` | Eliminar |
 
 ### Reportes Dinámicos (`/api/dynamic-reports/`)
-
 Requiere `IsAuthenticated`. Cada usuario ve SOLO sus propios reportes dinámicos.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
 | GET | `/api/dynamic-reports/` | Listar mis reportes dinámicos |
-| POST | `/api/dynamic-reports/` | Crear reporte dinámico (body: `{ template: id, data: {...} }`) |
+| POST | `/api/dynamic-reports/` | Crear (`{ template: id, data: {...} }`) |
 | GET | `/api/dynamic-reports/{id}/` | Ver detalle |
 | DELETE | `/api/dynamic-reports/{id}/` | Eliminar |
 | GET | `/api/dynamic-reports/{id}/pdf/` | Descargar PDF dinámico |
 
 ### Admin Reportes Dinámicos (`/api/admin/dynamic-reports/`)
-
-Requiere `IsAuthenticated` + `IsStaffUser`. Ve TODOS los reportes dinámicos (GET + DELETE).
+Requiere `IsAuthenticated` + `IsStaffUser`. Ve TODOS los reportes dinámicos.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| GET | `/api/admin/dynamic-reports/` | Listar todos los reportes dinámicos |
+| GET | `/api/admin/dynamic-reports/` | Listar todos |
 | GET | `/api/admin/dynamic-reports/{id}/` | Ver detalle |
 | DELETE | `/api/admin/dynamic-reports/{id}/` | Eliminar |
-| GET | `/api/admin/dynamic-reports/{id}/pdf/` | Descargar PDF dinámico |
+| GET | `/api/admin/dynamic-reports/{id}/pdf/` | Descargar PDF |
 
 ---
 
@@ -306,146 +267,57 @@ Requiere `IsAuthenticated` + `IsStaffUser`. Ve TODOS los reportes dinámicos (GE
 
 ### Model `Report`
 
-Reporte tradicional con estructura fija. Definido en `reports/models.py`.
+Reporte tradicional con estructura fija de 20 campos: `nombre_proyecto`, `responsable`, `equipo`, `cliente`, `fecha_inicio`, `fecha_fin`, `descripcion`, `objetivo_general`, `objetivos_esp`, `estado`, `porcentaje`, `logros`, `pendientes`, `riesgos`, `mitigacion`, `presupuesto`, `presupuesto_usado`, `recursos_extra`, `conclusion`, `proximos_pasos`, `comentarios`.
 
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `user` | FK → User | Creador del reporte (nullable, se asigna automáticamente) |
-| `nombre_proyecto` | CharField(200) | Nombre del proyecto |
-| `responsable` | CharField(100) | Persona responsable |
-| `equipo` | TextField | Miembros del equipo (separados por coma) |
-| `cliente` | CharField(100) | Cliente o área |
-| `fecha_inicio` | DateField | Fecha de inicio |
-| `fecha_fin` | DateField | Fecha de fin |
-| `descripcion` | TextField | Descripción del proyecto |
-| `objetivo_general` | TextField | Objetivo general |
-| `objetivos_esp` | TextField | Objetivos específicos (separados por ;) |
-| `estado` | CharField(20) | `planificacion`, `en_curso`, `completado`, `en_pausa` |
-| `porcentaje` | IntegerField(0-100) | Porcentaje de avance |
-| `logros` | TextField | Logros alcanzados |
-| `pendientes` | TextField | Tareas pendientes |
-| `riesgos` | TextField | Riesgos identificados |
-| `mitigacion` | TextField | Plan de mitigación |
-| `presupuesto` | DecimalField(12,2) | Presupuesto total |
-| `presupuesto_usado` | DecimalField(12,2) | Presupuesto utilizado |
-| `recursos_extra` | TextField | Recursos adicionales |
-| `conclusion` | TextField | Conclusión |
-| `proximos_pasos` | TextField | Próximos pasos (separados por ;) |
-| `comentarios` | TextField (blank) | Comentarios adicionales |
-| `creado_en` | DateTimeField (auto) | Fecha de creación |
-| `actualizado_en` | DateTimeField (auto) | Fecha de actualización |
-
-Ordenamiento: `-creado_en` (más reciente primero).
+Ordenamiento: `-creado_en`.
 
 ### Model `ReportTemplate`
 
-Plantilla para reportes dinámicos. Los campos se definen como JSON.
+Plantilla para reportes dinámicos. Campos:
 
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `name` | CharField(200) | Nombre de la plantilla |
-| `description` | TextField (blank) | Descripción opcional |
-| `fields` | JSONField | Lista de definiciones de campos (ver más abajo) |
-| `is_active` | BooleanField(default=False) | Si está activa, los usuarios pueden usarla |
-| `created_by` | FK → User (nullable) | Admin que creó la plantilla |
-| `created_at` | DateTimeField (auto) | Fecha de creación |
-| `updated_at` | DateTimeField (auto) | Fecha de actualización |
+| `description` | TextField | Descripción opcional |
+| `fields` | JSONField | Lista de definiciones de campos |
+| `is_active` | BooleanField | Si está activa para usuarios |
+| `created_by` | FK → User | Admin que la creó |
+| `created_at` | DateTimeField | Fecha de creación |
+| `updated_at` | DateTimeField | Fecha de actualización |
 
-**Estructura de `fields`** (JSON Array):
+**Tipos de campo**: `text`, `textarea`, `number`, `date`, `email`, `select`, `image`, `repeat_group`.
 
-```json
-[
-  {
-    "key": "nombre_mascota",
-    "label": "Nombre de la mascota",
-    "type": "text",
-    "required": true,
-    "order": 1,
-    "placeholder": "Opcional",
-    "options": []  // Solo para type=select
-  },
-  {
-    "key": "foto",
-    "label": "Foto de la mascota",
-    "type": "image",
-    "required": false,
-    "order": 7
-  }
-]
-```
-
-**Tipos de campo soportados**: `text`, `textarea`, `number`, `date`, `email`, `select`, `image`, `repeat_group`.
-
-**Campo `repeat_group`**: Permite que un grupo de sub-campos se repita N veces según el valor de un campo numérico. Por ejemplo, un campo `cantidad_mascotas=3` hará que el grupo `mascotas` se renderice 3 veces. Configuración en el template:
-- `repeat_count_field`: key del campo numérico que define la cantidad.
-- `repeat_fields`: array de definiciones de sub-campos (mismos tipos, sin anidar repeat_group).
-
-Los datos se almacenan con claves compuestas: `{groupKey}_{índice}_{subFieldKey}` (ej: `mascotas_0_nombre`, `mascotas_1_foto`).
+**`repeat_group`**: Grupo de sub-campos que se repite N veces según el valor de un campo numérico vinculado (`repeat_count_field`). Los datos usan claves compuestas: `{groupKey}_{índice}_{subFieldKey}`.
 
 ### Model `DynamicReport`
 
-Respuesta de usuario a una plantilla.
-
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `template` | FK → ReportTemplate | Plantilla usada (on_delete=CASCADE) |
-| `user` | FK → User | Usuario que completó el reporte |
-| `data` | JSONField | Datos del reporte como key-value según los fields del template |
-| `created_at` | DateTimeField (auto) | Fecha de creación |
-| `updated_at` | DateTimeField (auto) | Fecha de actualización |
+| `template` | FK → ReportTemplate | Plantilla usada |
+| `user` | FK → User | Usuario que completó el reporte (se asigna automáticamente) |
+| `data` | JSONField | Datos key-value (imágenes como base64 con prefijo `data:image/...`) |
+| `created_at` | DateTimeField | Fecha de creación |
+| `updated_at` | DateTimeField | Fecha de actualización |
 
-El campo `data` contiene un objeto JSON donde las claves son los `key` de los fields del template:
-
-```json
-{
-  "nombre_mascota": "Firulais",
-  "especie": "Perro",
-  "raza": "Labrador",
-  "edad": 5,
-  "peso": 25.5,
-  "sexo": "Macho",
-  "foto": "data:image/png;base64,iVBORw0KGgo...",
-  "vacunas_al_dia": "Sí",
-  "fecha_revision": "2025-12-01",
-  "observaciones": "Buena salud general"
-}
-```
-
-Las imágenes se almacenan como base64 con el prefijo `data:image/...`.
+Límite: `data` no puede superar 10MB (validado en serializer).
 
 ---
 
 ## Sistema de Plantillas
 
-### Ciclo de vida
-
-1. **Admin crea una plantilla** en el Panel Admin → "Plantillas" → "Nueva Plantilla"
-   - Define nombre, descripción, y agrega campos con su tipo, label, orden, si es requerido, y opciones (para select)
-   - Para campos `repeat_group`, agrega sub-campos visualmente (sin escribir JSON manual)
-   - Marca "Habilitar plantilla para usuarios" (`is_active=true`)
-2. **Usuario ve las plantillas activas** en `/report/create` (paso 0 de ReportForm)
-   - Se muestran como tarjetas seleccionables
-3. **Usuario completa la plantilla** → llena los campos definidos
-   - Los campos `type=image` usan un file picker y convierten a base64 mediante `FileReader.readAsDataURL()`
-   - Los campos `type=repeat_group` se expanden dinámicamente: si el campo numérico vinculado vale 3, aparecen 3 instancias del grupo
-4. **Usuario envía** → `POST /api/dynamic-reports/` con `{ template: id, data: {...} }`
-   - `DynamicReport.user` se asigna automáticamente desde `request.user`
-5. **Reporte dinámico aparece** en Dashboard y Admin Panel
-   - En Dashboard se fusiona con los reportes tradicionales en una misma tabla
-   - En Admin Panel se muestra en los tabs "Reportes" (fusionado) y "Respuestas" (solo dinámicos)
-
-### Reglas de activación
-
-- **Sin plantillas activas**: No aparecen botones "Nuevo Informe" en Dashboard, sidebar, FAB. ReportForm muestra mensaje "No hay plantillas activas disponibles".
-- **Admin toggles**: Puede activar/desactivar plantillas desde el Panel Admin sin perder los datos ya enviados.
+1. **Admin crea** una plantilla desde el Panel Admin → "Plantillas" → "Nueva Plantilla"
+   - Editor visual con campos dinámicos, reordenables, configuración de tipo/opciones
+   - Editor de `repeat_group` con sub-campos anidados (misma interfaz)
+2. **Usuario ve** las plantillas activas como tarjetas seleccionables en `ReportForm`
+3. **Usuario completa**: los campos `type=image` convierten a base64 vía `FileReader.readAsDataURL()`
+4. **Usuario envía** → `POST /api/dynamic-reports/`
+5. **Aparece** en Dashboard (fusionado con tradicionales) y Admin Panel
 
 ---
 
 ## Componentes Frontend
 
 ### `App.jsx` — Router Principal
-
-Define todas las rutas y aplica los guards de autenticación:
 
 | Ruta | Componente | Acceso |
 |---|---|---|
@@ -457,201 +329,183 @@ Define todas las rutas y aplica los guards de autenticación:
 | `/report/:id?type=dynamic` | ReportDetail (dinámico) | Autenticado |
 | `/admin` | AdminPanel | Staff |
 | `/admin/report/:id` | ReportDetail (admin) | Staff |
-| `/` | Redirección | — |
-| `*` | Redirección | — |
 
 ### `Login.jsx`
-
-- Login y registro en un mismo componente con animación de transición (opacity + scale).
-- Login acepta username o email (backend lo resuelve con `CustomTokenObtainPairSerializer`).
-- Registro: nombre, apellido, usuario, email, contraseña, confirmación, términos y condiciones.
-- Auto-login post-registro.
-- Efecto parallax en blobs de fondo (detecta `mousemove`).
-- Testimonial decorativo en desktop (pantalla grande, `lg:block`).
-- Botones sociales decorativos (Google, SSO — no funcionales).
+Login y registro en un mismo componente con animación de transición (opacity + scale). Efecto parallax en blobs de fondo. Testimonial decorativo en desktop. Botones sociales decorativos.
 
 ### `Dashboard.jsx`
-
-Componente principal del usuario autenticado. Muestra **Mis Informes**.
-
-**Funcionalidades**:
-- `fetchReports()`: Llama en paralelo a:
-  - Staff → `adminAPI.list()` y `dynamicReportsAPI.adminList()` (ve todos los reportes)
-  - Usuario normal → `reportsAPI.list()` y `dynamicReportsAPI.list()` (ve solo los suyos)
-  - Ambos → `templatesAPI.listActive()` (para saber si mostrar botón "Nuevo Informe")
-- **Fusión en `allItems`**: Combina arrays de `reports` (tradicionales) y `dynamicReports` (dinámicos) con un discriminante `_type: 'traditional' | 'dynamic'`.
-- **Ordenamiento**: Selector de orden (reciente, antiguo, A-Z, Z-A).
-- **Selección múltiple**: Checkboxes + "Descargar seleccionados" lote de PDFs.
-- **Acciones por fila**: Ver detalle, Descargar PDF, Eliminar.
-- **Estadísticas**: 4 tarjetas (Total, Enviados, Borradores, Plantillas).
-- **Responsive**: Sidebar en desktop, menú de avatar en mobile, FAB flotante para nuevo reporte.
+- **Fusión**: Combina reportes tradicionales y dinámicos con discriminante `_type`.
+- **Ordenamiento**: Reciente, antiguo, A-Z, Z-A.
+- **Selección múltiple**: Checkboxes + descarga lote de PDFs.
+- **Estadísticas**: 4 tarjetas (Total, Enviados, Borradores, Plantillas activas).
+- **Responsive**: Sidebar desktop, menú avatar mobile, FAB flotante.
 
 ### `ReportForm.jsx`
-
-Formulario inteligente con 3 modos:
-
-1. **Paso 0 — Selección de tipo**: Muestra plantillas activas como tarjetas seleccionables. Si no hay activas, muestra mensaje informativo.
-2. **Si elige plantilla**: Muestra formulario dinámico de 1 solo paso con todos los campos de la plantilla (ordenados por `field.order`).
-3. **Si elige "tradicional"**: Formulario de 3 pasos (detalles, configuración, formato) con barra de progreso.
-
-**Manejo de imágenes**: El campo `type=image` usa un `<input type="file" accept="image/*">` que convierte la imagen a base64 con `FileReader.readAsDataURL()` y la almacena en `dynamicData[key]`. Muestra preview con opción de eliminar.
-
-**Grupos repetibles (`repeat_group`)**: Cuando un campo es de tipo `repeat_group`, el formulario lee el valor del campo numérico indicado en `repeat_count_field` y renderiza esa cantidad de instancias. Cada instancia tiene un prefijo de key compuesto (`{groupKey}_{i}_`) que evita colisiones. El renderizado es recursivo y soporta todos los tipos de sub-campo (texto, imagen, select, etc.).
+Formulario inteligente con paso 0 de selección (plantillas activas como tarjetas). Si elige plantilla: formulario dinámico de 1 paso. Si elige "tradicional": 3 pasos con barra de progreso. `repeat_group` recursivo con compound keys.
 
 ### `ReportDetail.jsx`
-
-Vista de detalle unificada para reportes tradicionales y dinámicos:
-
-- **Detección automática**: Lee `?type=dynamic` de la URL para determinar el tipo.
-- **Admin vs User**: Si la URL empieza con `/admin`, usa la API de admin.
-- **Reporte dinámico**: Renderiza `Object.entries(report.data)` en una grilla. Si el valor empieza con `data:image`, renderiza `<img>`.
-- **Reporte tradicional**: Renderiza los campos fijos definidos en `LABELS`, con campos largos ocupando 2 columnas.
-- **PDF Download**: Usa el endpoint correspondiente según tipo y admin/user.
+Vista de detalle unificada. Reporte dinámico renderiza `Object.entries(report.data)` en grilla; si el valor empieza con `data:image`, renderiza `<img>`. Reporte tradicional renderiza campos fijos.
 
 ### `AdminPanel.jsx`
-
-Panel de administración con 3 tabs:
-
-**Tab "Reportes"**:
-- Lista fusionada de reportes tradicionales + dinámicos (idéntica al Dashboard pero con datos de admin).
-- Filtros: creado por (username), estado, fecha.
-- Selección múltiple, descarga lote, PDF individual.
-- Los reportes dinámicos se marcan como "Completado" siempre.
-
-**Tab "Plantillas"**:
-- CRUD de plantillas (crear, editar, activar/desactivar, eliminar).
-- Modal de formulario con campos dinámicos (agregar/quitar, reordenar, configurar tipo y opciones).
-- **Editor visual de grupos repetibles**: los campos `repeat_group` muestran una lista de sub-campos con la misma interfaz que los campos principales (label, tipo, opciones para select, requerido, reordenar), sin necesidad de escribir JSON manualmente.
-- Toggle de activación sin recargar página.
-
-**Tab "Respuestas"**:
-- `DynamicReportsView` subcomponente. Lista simple de todos los reportes dinámicos con plantilla, usuario, fecha y acción "ver".
+3 tabs:
+- **"Reportes"**: Lista fusionada + filtros (creado por, estado, fecha)
+- **"Plantillas"**: CRUD con editor visual de campos y sub-campos `repeat_group`
+- **"Respuestas"**: Lista de DynamicReports con plantilla, usuario, fecha
 
 ---
 
 ## Generación de PDF
 
-### PDF Tradicional
+Los PDFs se generan con **ReportLab** usando la estética **FIELDNOTE**:
 
-Generado por `generate_report_pdf(report)` en `reports/views.py` usando **ReportLab**.
+### PDF Dinámico (`generate_dynamic_report_pdf`)
 
-Incluye:
-- Encabezado con nombre del proyecto, responsable, fechas.
-- Campos: equipo, cliente, estado, descripción, objetivos, logros, pendientes, riesgos, mitigación, presupuesto, conclusión, próximos pasos.
-- Wrap de texto largo con `_wrap()`.
+- **Encabezado**: Barra teal #1A6B5A con logo Fieldnote + título
+- **Metadatos**: Plantilla, usuario, email, fecha
+- **Labels**: Teal uppercase
+- **Campos**: Iteración sobre fields del template; `repeat_group` renderiza sub-campos indexados con separación visual
+- **Imágenes**: Decodifica base64, escala a max 7cm alto manteniendo aspecto, con límite de 5MB por imagen
+- **Paginación**: `check_page()` con footer automático (fecha + página)
 
-### PDF Dinámico (con imágenes)
+### PDF Tradicional (`generate_report_pdf`)
 
-Generado por `generate_dynamic_report_pdf(report)` en `reports/views.py`. Es un sistema más profesional que el tradicional:
+- **Encabezado**: Logo Fieldnote + nombre del proyecto
+- **Estado**: Badge coloreado según estado (completado=verde, en_curso=teal, en_pausa=amber)
+- **Barra de progreso**: Legacy-style con color dinámico (teal si ≥40%, rojo si <40%)
+- **Campos**: 20 campos fijos con labels teal uppercase
 
-**Características**:
-- **Encabezado**: Barra teal (`PRIMARY = HexColor('#2dd4bf')`) con título "REPORTE", fecha de generación y línea separadora.
-- **Metadatos**: Plantilla, usuario, email, fecha de creación.
-- **Campos dinámicos**: Itera sobre los `fields` del template y renderiza cada campo con su label en mayúsculas.
-- **Grupos repetibles**: Los campos `repeat_group` renderizan sus sub-campos indexados (`{key}_{i}_{subkey}`) para cada instancia del grupo, con separación visual entre instancias.
-- **Soporte de imágenes**: Detecta valores que empiezan con `data:image`, decodifica base64, escala a max 8cm de alto manteniendo aspecto, y dibuja con `drawImage()`. Si falla, muestra "(Error al cargar imagen)".
-- **Paginación automática**: La función `check_page()` detecta cuando `y` llega a 4cm del borde inferior, dibuja footer, crea nueva página (`showPage()`), redibuja el encabezado.
-- **Footer**: Fecha de generación a la izquierda, número de página a la derecha, línea separadora.
-- **Word-wrap**: `_wrap_pdf()` divide líneas largas según el ancho disponible.
+Ambos incluyen footer con timestamp y número de página.
 
 ---
 
-## Diseño y Tema
+## Diseño y Tema FIELDNOTE
 
-El diseño sigue el sistema **Obsidian Flux** generado desde Stitch, con modo oscuro nativo.
+El sistema visual **FIELDNOTE** evoca libretas de campo analógicas: papel reciclado, tinta negra, acentos teal, tipografía limpia.
 
 ### Colores
 
 | Token | Hex | Uso |
 |---|---|---|
-| `primary` | `#57f1db` | Acentos, texto activo |
-| `primary-container` | `#2dd4bf` | Botones, backgrounds |
-| `secondary-container` | `#0566d9` | Backgrounds secundarios |
-| `background` | `#131313` | Fondo principal |
-| `surface` | `#131313` | Superficies |
-| `surface-container` | `#201f1f` | Cards, headers |
-| `on-surface` | `#e5e2e1` | Texto principal |
-| `on-surface-variant` | `#bacac5` | Texto secundario |
-| `error` | `#ffb4ab` | Errores |
-| `outline-variant` | `#3c4a46` | Bordes |
+| `white` | `#FAFAF8` | Fondo principal (papel reciclado) |
+| `paper` | `#F4F3EE` | Superficies secundarias |
+| `paper-2` | `#EDECEA` | Hover, bordes suaves |
+| `ink` | `#1C1B18` | Texto principal |
+| `ink-2` | `#2E2D29` | Texto secundario |
+| `teal` | `#1A6B5A` | Acentos, botones, links |
+| `teal-mid` | `#2A8A72` | Hover de acentos |
+| `teal-light` | `#D6EDE8` | Backgrounds suaves |
+| `teal-pale` | `#EEF7F5` | Backgrounds muy suaves |
+| `muted` | `#9E9B94` | Texto placeholder, metadatos |
+| `muted-2` | `#767269` | Texto deshabilitado |
+| `rule` | `#E0DED8` | Bordes, separadores |
+| `rule-2` | `#D0CEC8` | Bordes secundarios |
+| `amber` | `#B86800` | Advertencias, en_pausa |
+| `amber-pale` | `#FFF4E0` | Background advertencia |
+| `red-soft` | `#C93535` | Errores |
+| `done-green` | `#1a7a42` | Completado |
+| `done-bg` | `#e6f4ee` | Background completado |
 
 ### Tipografía
 
 | Rol | Fuente | Pesos |
 |---|---|---|
-| Headlines | Hanken Grotesk | 500, 600, 700 |
-| Body | Hanken Grotesk | 400 |
-| Labels | JetBrains Mono | 500 |
+| Display / Títulos grandes | Fraunces (serif) | 300, 500 |
+| Headings / Body | Sora (sans-serif) | 400, 500, 600, 700 |
+| Labels / Código | JetBrains Mono (monospace) | 400, 500 |
 
 ### Tamaños de fuente
 
-| Token | Desktop | Mobile |
-|---|---|---|
-| `display-lg` | 48px | 28px |
-| `headline-lg` | 32px | 22px |
-| `headline-md` | 24px | 18px |
-| `body-lg` | 18px | 16px |
-| `body-md` | 16px | 14px |
-| `body-sm` | 14px | 12px |
-| `label-md` | 12px | 10px |
+| Token | Tamaño | Line-Height | Tracking |
+|---|---|---|---|
+| `display-lg` | 48px | 56px | -0.02em |
+| `heading-xl` | 32px | 40px | -0.01em |
+| `heading-lg` | 24px | 32px | — |
+| `heading-md` | 18px | 26px | — |
+| `body-lg` | 16px | 28px | — |
+| `body-md` | 14px | 22px | — |
+| `body-sm` | 13px | 20px | — |
+| `label-md` | 12px | 16px | 0.05em |
+| `label-sm` | 10px | 14px | 0.05em |
+| `mono-sm` | 11px | 16px | 0.04em |
 
-### Responsive
+### Paper texture
 
-- Breakpoint: `md` = 768px.
-- Mobile-first: los estilos base son para móvil, las clases `md:` restauran el tamaño de escritorio.
-- Las tablas usan scroll horizontal y columnas ocultas en móvil.
-- El sidebar de navegación se oculta en móvil; el menú del avatar da acceso a todas las opciones.
-- Componentes `glass-card` con fondo semi-transparente y blur.
+El fondo del cuerpo usa una textura SVG de fractal noise con opacidad 1.8%, simulando papel reciclado físico. Las cards (`paper-card`) son blancas con borde sutil `rule`.
+
+---
+
+## Seguridad
+
+Todas las mitigaciones están detalladas en [`SECURITY.md`](./SECURITY.md). Resumen:
+
+| Categoría | Mitigación |
+|---|---|
+| **JWT** | `BLACKLIST_AFTER_ROTATION=True`, `AUTH_HEADER_TYPES: ('Bearer',)`, refresh rotation desde el frontend |
+| **Rate Limiting** | 20 requests/hora anónimo, 200/hora autenticado |
+| **CSP** | Middleware propio: `default-src 'self'`, scripts/fonts restringidos |
+| **Headers** | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy` restrictiva |
+| **HSTS** | `31536000` segundos (1 año) |
+| **Upload** | `DATA_UPLOAD_MAX_MEMORY_SIZE=5MB`, validación tamaño imágenes en PDF (5MB), límite 10MB en DynamicReport.data |
+| **Serializers** | Campos explícitos (sin `fields='__all__'`), validación email único, username ≥3 chars |
+| **Cookies** | `httponly`, `secure`, session expire on browser close |
+| **CORS** | Orígenes explícitos en `.env` |
+| **Referencias** | MITRE ATT&CK, NIST CSF 2.0, MITRE ATLAS, D3FEND, NIST AI RMF |
+
+---
 
 ---
 
 ## Script Independiente (`main.py`)
 
-En la raíz del repositorio hay un script `main.py` que fue el prototipo original. Es un generador de PDF por terminal que:
+En la raíz del repositorio hay un script `main.py` que fue el prototipo original. Genera un PDF por terminal con 19 datos en 6 secciones. No requiere Django ni React.
 
-1. Pregunta 19 datos al usuario en 6 secciones.
-2. Genera un PDF profesional con ReportLab.
-3. No requiere Django ni React — es totalmente independiente.
+---
+
+## Acceso desde la Red Local
+
+El frontend se sirve en `0.0.0.0` para acceso desde dispositivos móviles en la misma red:
+
+```bash
+cd frontend
+npm run dev          # Sirve en 0.0.0.0:5173
+```
+
+El backend acepta conexiones desde `192.168.100.12` (configurado en `.env`:
+`ALLOWED_HOSTS` y `CORS_ALLOWED_ORIGINS`).
+
+Para acceder desde el teléfono:
+1. Asegurate de estar en la misma red WiFi.
+2. Abrí `http://192.168.100.12:5173` (o la IP de tu PC).
+3. El proxy de Vite redirige `/api` al backend en `:8000`.
 
 ---
 
 ## Solución de Problemas
 
-### La app se ve mal en el teléfono
-- Asegurate de acceder con `--host` para que Vite sirva en la red local.
-- El viewport meta tag ya está configurado en `index.html`.
-- Si ves espacios vacíos, es porque el contenido no llena la pantalla — el layout usa `min-h-screen`.
+### 401 al hacer peticiones
+- El token expira en 1 hora. El interceptor intenta refrescarlo automáticamente.
+- Si el refresh falla, redirige al login.
+- Verificá que `access_token` existe en `localStorage`.
 
 ### Error CORS
-- Verificá que `CORS_ALLOWED_ORIGINS` en el `.env` incluya el origen del frontend.
-- Si usás `--port 5174`, agregá `http://localhost:5174` a la lista.
-
-### Error 401 al hacer peticiones
-- El token puede haber expirado (1 hora). El interceptor intenta refrescarlo automáticamente.
-- Si el refresh falla, redirige al login. Iniciá sesión de nuevo.
-- Verificá que `access_token` existe en `localStorage`.
+- Verificá que `CORS_ALLOWED_ORIGINS` en `.env` incluya el origen del frontend.
+- Si usás `--port 5174`, agregá `http://localhost:5174`.
 
 ### Error 403 en Admin
 - Solo usuarios con `is_staff=True` pueden acceder.
-- Usá `python manage.py createsuperuser` y marcá "is staff" en el admin de Django.
+- Usá `python manage.py createsuperuser`.
 
-### El Dashboard se queda en negro al cargar
-- Es un error de JavaScript. Abrí las DevTools (F12) → Console para ver el error.
-- Errores comunes: temporal dead zone (variable usada antes de `const`), API timeout, Promise.all sin catch.
-- Verificá que el backend esté corriendo.
-
-### No aparecen reportes dinámicos en el Dashboard
-- Si sos staff, el Dashboard ahora usa `dynamicReportsAPI.adminList()` para mostrar TODOS los reportes.
-- Si no sos staff, verificá que los reportes tengan tu `user` asignado (se asigna automáticamente al crearlos).
-- Verificá que la API `GET /api/dynamic-reports/` devuelva datos (probar con curl/Postman).
+### No aparecen plantillas activas
+- Ejecutá `python manage.py seed_templates` y marcá `is_active=True`.
+- O desde Admin Panel → "Plantillas" → activar.
 
 ### Las imágenes no se muestran en el PDF
-- Asegurate de que el valor comience con `data:image/...` (incluye el prefijo).
-- El tamaño máximo en el PDF es 8cm de alto.
-- Si hay error, se muestra "(Error al cargar imagen)" en el PDF.
+- El valor debe comenzar con `data:image/...`.
+- Tamaño máximo: 5MB raw base64, 7cm de alto en el PDF.
+- Si hay error, se muestra "(Error al cargar imagen)".
 
 ### npm run dev no funciona
-- Eliminá `node_modules` y `package-lock.json`, luego ejecutá `npm install` de nuevo.
+- Eliminá `node_modules` y `package-lock.json`, luego `npm install`.
 
 ### Error `reportlab` not found
 - Ejecutá `pip install reportlab` en el entorno virtual del backend.
@@ -674,7 +528,7 @@ cd report-system/frontend
 npm run dev
 
 # Frontend (accesible desde la red)
-npx vite --port 5174 --host
+npm run dev
 
 # Construcción para producción
 npm run build
