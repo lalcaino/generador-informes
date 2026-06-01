@@ -39,6 +39,7 @@ api.interceptors.response.use(
         });
 
         localStorage.setItem('access_token', res.data.access);
+        if (res.data.refresh) localStorage.setItem('refresh_token', res.data.refresh);
         originalRequest.headers.Authorization = `Bearer ${res.data.access}`;
 
         return api(originalRequest);
