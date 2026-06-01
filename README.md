@@ -478,40 +478,6 @@ Para acceder desde el teléfono:
 2. Abrí `http://192.168.100.12:5173` (o la IP de tu PC).
 3. El proxy de Vite redirige `/api` al backend en `:8000`.
 
----
-
-## Solución de Problemas
-
-### 401 al hacer peticiones
-- El token expira en 1 hora. El interceptor intenta refrescarlo automáticamente.
-- Si el refresh falla, redirige al login.
-- Verificá que `access_token` existe en `localStorage`.
-
-### Error CORS
-- Verificá que `CORS_ALLOWED_ORIGINS` en `.env` incluya el origen del frontend.
-- Si usás `--port 5174`, agregá `http://localhost:5174`.
-
-### Error 403 en Admin
-- Solo usuarios con `is_staff=True` pueden acceder.
-- Usá `python manage.py createsuperuser`.
-
-### No aparecen plantillas activas
-- Ejecutá `python manage.py seed_templates` y marcá `is_active=True`.
-- O desde Admin Panel → "Plantillas" → activar.
-
-### Las imágenes no se muestran en el PDF
-- El valor debe comenzar con `data:image/...`.
-- Tamaño máximo: 5MB raw base64, 7cm de alto en el PDF.
-- Si hay error, se muestra "(Error al cargar imagen)".
-
-### npm run dev no funciona
-- Eliminá `node_modules` y `package-lock.json`, luego `npm install`.
-
-### Error `reportlab` not found
-- Ejecutá `pip install reportlab` en el entorno virtual del backend.
-
----
-
 ## Comandos Rápidos
 
 ```bash
